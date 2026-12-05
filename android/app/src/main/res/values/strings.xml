@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_standard_label">Hilo · Heatmap (4×3)</string>
+    <string name="widget_compact_label">Hilo · Quick Habit (2×2)</string>
+    <string name="widget_heatmap_cd">Habit contribution heatmap</string>
+    <string name="widget_streak_bg_cd">Streak status background</string>
+    <string name="widget_week_bar_cd">This week progress</string>
+    <string name="widget_habit_fallback">Habit</string>
+    <string name="widget_days_compact">%1$dd</string>
+    <string name="widget_weekly_default">0/7 this week</string>
+    <string name="widget_celebrate_msg">Thread intact! 🎉</string>
+    <string name="widget_celebrate_cta">✓ Done today!</string>
+    <string name="widget_urgent_msg">⏳ %1$dh left! Save your thread</string>
+    <string name="widget_urgent_cta">⚡ Complete now!</string>
+    <string name="widget_active_cta">+ Log</string>
+    <string name="widget_fresh_msg">Start your thread today ✨</string>
+    <string name="widget_fresh_cta">+ Start today</string>
+</resources>

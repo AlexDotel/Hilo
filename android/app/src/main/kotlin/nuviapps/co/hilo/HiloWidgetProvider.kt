@@ -26,6 +26,18 @@ class HiloWidgetProvider : HomeWidgetProvider() {
     ) {
         val rawJson = widgetData.getString("hilo_widget_snapshot_json", null)
         val snapshot = rawJson?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val streak = snapshot?.optInt("streak", 0) ?: 0
+        val levels = parseLevels(snapshot?.optJSONArray("heatmap"), 112)
+        val bitmap = HeatmapBitmapRenderer.render(
+            context = context,
+            levels = levels,
+            columns = 16,
+            rows = 7,
+            cellSizeDp = 11f,
+            gapDp = 2.5f,
+            isDark = true,
+        )
+        val habits = snapshot?.optJSONArray("habits") ?: JSONArray()
 
         for (widgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.hilo_widget_standard)
@@ -35,23 +47,11 @@ class HiloWidgetProvider : HomeWidgetProvider() {
                 MainActivity::class.java,
             )
             views.setOnClickPendingIntent(R.id.widget_header, launchIntent)
-
-            val streak = snapshot?.optInt("streak", 0) ?: 0
-            views.setTextViewText(R.id.widget_streak_badge, "${streak}d")
-
-            val levels = parseLevels(snapshot?.optJSONArray("heatmap"), 112)
-            val bitmap = HeatmapBitmapRenderer.render(
-                context = context,
-                levels = levels,
-                columns = 16,
-                rows = 7,
-                cellSizeDp = 11f,
-                gapDp = 2.5f,
-                isDark = true,
+            views.setTextViewText(
+                R.id.widget_streak_badge,
+                context.getString(R.string.widget_days_compact, streak),
             )
             views.setImageViewBitmap(R.id.widget_heatmap_image, bitmap)
-
-            val habits = snapshot?.optJSONArray("habits") ?: JSONArray()
             bindHabitRow(
                 context = context,
                 views = views,
@@ -99,7 +99,7 @@ class HiloWidgetProvider : HomeWidgetProvider() {
         }
         views.setViewVisibility(rowId, View.VISIBLE)
         val id = habit.optString("id", "")
-        val title = habit.optString("title", "Hábito")
+        val title = habit.optString("title", context.getString(R.string.widget_habit_fallback))
         val done = habit.optBoolean("done", false)
         val progress = habit.optString("progress", "")
 

@@ -1,15 +1,17 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hilo/core/clock/clock.dart';
 import 'package:hilo/core/di/providers.dart';
+import 'package:hilo/core/l10n/supported_locales.dart';
 import 'package:hilo/core/theme/hilo_theme.dart';
 import 'package:hilo/features/habits/domain/habit.dart';
 import 'package:hilo/features/habits/presentation/habit_icons.dart';
 import 'package:hilo/features/tracking/domain/habit_log.dart';
 import 'package:hilo/features/tracking/domain/schedule_strategy.dart';
 import 'package:hilo/features/tracking/domain/streak_engine.dart';
+import 'package:hilo/l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({
@@ -22,20 +24,27 @@ class TodayScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.hiloColors;
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context);
     final today = ref.watch(currentDateProvider);
     final habitsAsync = ref.watch(activeHabitsProvider);
     final logsAsync = ref.watch(yearLogsProvider);
     final streakEngine = ref.watch(streakEngineProvider);
 
-    final formattedDate = _formatSpanishHeader(today);
+    final formattedDate = _formatLocalizedHeader(today, locale, l10n);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(formattedDate),
+        title: Text(
+          formattedDate,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: habitsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error al cargar hábitos: $err')),
+        error: (err, _) =>
+            Center(child: Text(l10n.errorLoadingHabits('$err'))),
         data: (habits) {
           final logs = logsAsync.asData?.value ?? const <HabitLog>[];
           final todayLogs = <String, HabitLog>{
@@ -63,58 +72,76 @@ class TodayScreen extends ConsumerWidget {
             today: today,
           );
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-            children: [
-              _DailyProgressHeader(
-                completed: completedCount,
-                total: totalCount,
-                streakSummary: globalStreak,
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'TUS HÁBITOS DE HOY',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  color: colors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              ...habits.map((habit) {
-                final log = todayLogs[habit.id];
-                final habitStreak = streakEngine.evaluateHabit(
-                  habit: habit,
-                  logs: logs,
-                  today: today,
-                );
-                final isScheduled =
-                    ScheduleStrategy.forSchedule(habit.schedule)
-                        .isScheduledOn(today);
-
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _HabitCheckInCard(
-                    habit: habit,
-                    log: log,
-                    streak: habitStreak,
-                    isScheduledToday: isScheduled,
-                    date: today,
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+                children: [
+                  _DailyProgressHeader(
+                    completed: completedCount,
+                    total: totalCount,
+                    streakSummary: globalStreak,
                   ),
-                );
-              }),
-            ],
+                  const SizedBox(height: 20),
+                  Text(
+                    l10n.todayHabitsSection,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ...habits.map((habit) {
+                    final log = todayLogs[habit.id];
+                    final habitStreak = streakEngine.evaluateHabit(
+                      habit: habit,
+                      logs: logs,
+                      today: today,
+                    );
+                    final isScheduled =
+                        ScheduleStrategy.forSchedule(habit.schedule)
+                            .isScheduledOn(today);
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _HabitCheckInCard(
+                        habit: habit,
+                        log: log,
+                        streak: habitStreak,
+                        isScheduledToday: isScheduled,
+                        date: today,
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
           );
         },
       ),
     );
   }
 
-  static String _formatSpanishHeader(LocalDate date) {
-    final raw = DateFormat('EEEE d MMM', 'es').format(date.toUtcDateTime());
-    if (raw.isEmpty) return 'Hoy';
-    return 'Hoy · ${raw[0].toUpperCase()}${raw.substring(1)}';
+  static String _formatLocalizedHeader(
+    LocalDate date,
+    Locale locale,
+    AppLocalizations l10n,
+  ) {
+    final intlLocale = HiloLocales.intlLocaleName(locale);
+    String raw;
+    try {
+      raw = DateFormat.MMMEd(intlLocale).format(date.toUtcDateTime());
+    } catch (_) {
+      raw = DateFormat.MMMEd('en').format(date.toUtcDateTime());
+    }
+    if (raw.isEmpty) return l10n.todayLabel;
+    final firstRune = raw.runes.first;
+    final firstChar = String.fromCharCode(firstRune);
+    final rest = raw.substring(firstChar.length);
+    return l10n.todayHeader('${firstChar.toUpperCase()}$rest');
   }
 }
 
@@ -132,6 +159,7 @@ class _DailyProgressHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.hiloColors;
+    final l10n = AppLocalizations.of(context)!;
     final progress = total == 0 ? 0.0 : (completed / total).clamp(0.0, 1.0);
 
     return Card(
@@ -154,24 +182,32 @@ class _DailyProgressHeader extends StatelessWidget {
                       valueColor: AlwaysStoppedAnimation(colors.accentPrimary),
                     ),
                   ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '$completed/$total',
-                        style: HiloTheme.tabularMetric.copyWith(
-                          fontSize: 28,
-                          color: colors.textPrimary,
-                        ),
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$completed/$total',
+                            style: HiloTheme.tabularMetric.copyWith(
+                              fontSize: 28,
+                              color: colors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            progress >= 1.0 && total > 0
+                                ? l10n.completeLabel
+                                : l10n.todayLabel,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        progress >= 1.0 && total > 0 ? '¡Completo!' : 'Hoy',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -181,44 +217,60 @@ class _DailyProgressHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
                 color: colors.surfaceSubtle,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: colors.border),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 4,
                 children: [
-                  Icon(
-                    Icons.local_fire_department_rounded,
-                    size: 18,
-                    color: colors.accentPrimary,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${streakSummary.currentStreak} días',
-                    style: HiloTheme.tabularMetric.copyWith(
-                      fontSize: 14,
-                      color: colors.textPrimary,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.local_fire_department_rounded,
+                          size: 18,
+                          color: colors.accentPrimary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          l10n.streakDays(streakSummary.currentStreak),
+                          style: HiloTheme.tabularMetric.copyWith(
+                            fontSize: 14,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Text(
-                      '·',
-                      style: TextStyle(color: colors.textSecondary),
-                    ),
-                  ),
-                  Icon(
-                    Icons.shield_outlined,
-                    size: 16,
-                    color: colors.shield,
-                  ),
-                  const SizedBox(width: 4),
                   Text(
-                    '${streakSummary.availableShields} escudos',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: colors.textPrimary,
+                    '·',
+                    style: TextStyle(color: colors.textSecondary),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.shield_outlined,
+                          size: 16,
+                          color: colors.shield,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          l10n.shieldsCount(streakSummary.availableShields),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -249,6 +301,7 @@ class _HabitCheckInCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.hiloColors;
+    final l10n = AppLocalizations.of(context)!;
     final accent = HiloHabitPalette.fromHex(habit.colorHex);
     final isCompleted = log?.isCompleted == true;
     final isRestDay = log?.isRestDay == true;
@@ -265,7 +318,7 @@ class _HabitCheckInCard extends ConsumerWidget {
             await controller.adjustQuantitativeHabit(habit, date, 1);
           }
         },
-        onLongPress: () => _showQuickOptions(context, ref),
+        onLongPress: () => _showQuickOptions(context),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           child: Row(
@@ -312,6 +365,8 @@ class _HabitCheckInCard extends ConsumerWidget {
                   children: [
                     Text(
                       habit.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -321,7 +376,9 @@ class _HabitCheckInCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      _subtitleText(isRestDay),
+                      _subtitleText(l10n, isRestDay),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         color: isRestDay ? colors.shield : colors.textSecondary,
@@ -332,7 +389,7 @@ class _HabitCheckInCard extends ConsumerWidget {
               ),
               if (habit.type == HabitType.quantitative) ...[
                 IconButton(
-                  tooltip: 'Restar 1',
+                  tooltip: l10n.subtractOneTooltip,
                   visualDensity: VisualDensity.compact,
                   onPressed: () {
                     HapticFeedback.selectionClick();
@@ -343,15 +400,21 @@ class _HabitCheckInCard extends ConsumerWidget {
                     color: colors.textSecondary,
                   ),
                 ),
-                Text(
-                  '${(log?.value ?? 0).toStringAsFixed(0)}/${habit.targetValue.toStringAsFixed(0)}',
-                  style: HiloTheme.tabularMetric.copyWith(
-                    fontSize: 14,
-                    color: isCompleted ? accent : colors.textPrimary,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 72),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${(log?.value ?? 0).toStringAsFixed(0)}/${habit.targetValue.toStringAsFixed(0)}',
+                      style: HiloTheme.tabularMetric.copyWith(
+                        fontSize: 14,
+                        color: isCompleted ? accent : colors.textPrimary,
+                      ),
+                    ),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Sumar 1',
+                  tooltip: l10n.addOneTooltip,
                   visualDensity: VisualDensity.compact,
                   onPressed: () {
                     HapticFeedback.lightImpact();
@@ -364,9 +427,9 @@ class _HabitCheckInCard extends ConsumerWidget {
                 ),
               ] else ...[
                 IconButton(
-                  tooltip: 'Opciones del día',
+                  tooltip: l10n.dayOptionsTooltip,
                   visualDensity: VisualDensity.compact,
-                  onPressed: () => _showQuickOptions(context, ref),
+                  onPressed: () => _showQuickOptions(context),
                   icon: Icon(
                     Icons.more_horiz_rounded,
                     color: colors.textSecondary,
@@ -380,84 +443,137 @@ class _HabitCheckInCard extends ConsumerWidget {
     );
   }
 
-  String _subtitleText(bool isRestDay) {
-    if (isRestDay) return 'Día de descanso · Racha protegida';
-    if (!isScheduledToday) return 'Día libre · Opcional hoy';
+  String _subtitleText(AppLocalizations l10n, bool isRestDay) {
+    if (isRestDay) return l10n.restDaySubtitle;
+    if (!isScheduledToday) return l10n.freeDaySubtitle;
     final parts = <String>[
-      'Racha ${streak.currentStreak}d',
+      l10n.streakShort(streak.currentStreak),
       if (habit.schedule is TimesPerWeekSchedule)
-        '${streak.completedThisWeek}/${streak.weeklyTarget} esta semana',
+        l10n.weeklyProgress(streak.completedThisWeek, streak.weeklyTarget),
       if (habit.unit != null && habit.unit!.isNotEmpty) habit.unit!,
     ];
     return parts.join(' · ');
   }
 
-  void _showQuickOptions(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(trackingControllerProvider);
-    final noteController = TextEditingController(text: log?.note ?? '');
-
+  void _showQuickOptions(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            8,
-            20,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                habit.name,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
+      builder: (_) => _QuickDayOptionsSheet(
+        habit: habit,
+        date: date,
+        initialIsRestDay: log?.isRestDay == true,
+        initialNote: log?.note ?? '',
+      ),
+    );
+  }
+}
+
+class _QuickDayOptionsSheet extends ConsumerStatefulWidget {
+  const _QuickDayOptionsSheet({
+    required this.habit,
+    required this.date,
+    required this.initialIsRestDay,
+    required this.initialNote,
+  });
+
+  final Habit habit;
+  final LocalDate date;
+  final bool initialIsRestDay;
+  final String initialNote;
+
+  @override
+  ConsumerState<_QuickDayOptionsSheet> createState() =>
+      _QuickDayOptionsSheetState();
+}
+
+class _QuickDayOptionsSheetState extends ConsumerState<_QuickDayOptionsSheet> {
+  late final TextEditingController _noteController;
+  bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _noteController = TextEditingController(text: widget.initialNote);
+  }
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = ref.read(trackingControllerProvider);
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          8,
+          20,
+          MediaQuery.of(context).viewInsets.bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.habit.name,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
               ),
-              const SizedBox(height: 12),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.pause_circle_outline_rounded),
-                title: Text(
-                  log?.isRestDay == true
-                      ? 'Quitar día de descanso'
-                      : 'Marcar como día de descanso',
-                ),
-                subtitle: const Text(
-                  'Congela tu racha hoy sin penalizar tu consistencia.',
-                ),
-                onTap: () async {
-                  await controller.toggleRestDay(habit, date);
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.pause_circle_outline_rounded),
+              title: Text(
+                widget.initialIsRestDay
+                    ? l10n.removeRestDay
+                    : l10n.markAsRestDay,
               ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: noteController,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Nota privada del día (cifrada en tu dispositivo)',
-                  hintText: 'Ej. Entrené suave después del trabajo...',
-                ),
+              subtitle: Text(l10n.restDayDescription),
+              onTap: _submitting
+                  ? null
+                  : () async {
+                      setState(() => _submitting = true);
+                      await controller.toggleRestDay(widget.habit, widget.date);
+                      if (context.mounted) Navigator.pop(context);
+                    },
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _noteController,
+              maxLines: 2,
+              decoration: InputDecoration(
+                labelText: l10n.privateNoteLabel,
+                hintText: l10n.privateNoteHint,
               ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () async {
-                  await controller.updateNote(habit, date, noteController.text);
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
-                child: const Text('Guardar nota'),
-              ),
-            ],
-          ),
-        );
-      },
-    ).whenComplete(noteController.dispose);
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _submitting
+                  ? null
+                  : () async {
+                      setState(() => _submitting = true);
+                      await controller.updateNote(
+                        widget.habit,
+                        widget.date,
+                        _noteController.text,
+                      );
+                      if (context.mounted) Navigator.pop(context);
+                    },
+              child: Text(l10n.saveNote),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -469,47 +585,53 @@ class _EmptyTodayView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.hiloColors;
+    final l10n = AppLocalizations.of(context)!;
+
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: colors.accentPrimary.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: colors.accentPrimary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.grid_view_rounded,
+                  size: 34,
+                  color: colors.accentPrimary,
+                ),
               ),
-              child: Icon(
-                Icons.grid_view_rounded,
-                size: 34,
-                color: colors.accentPrimary,
+              const SizedBox(height: 18),
+              Text(
+                l10n.emptyTodayTitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: colors.textPrimary,
+                ),
               ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'Empieza tu primer hilo',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: colors.textPrimary,
+              const SizedBox(height: 8),
+              Text(
+                l10n.emptyTodayBody,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: colors.textSecondary, height: 1.4),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Crea un hábito diario o semanal flexible. Cada día completado iluminará tu mapa de calor.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: colors.textSecondary, height: 1.4),
-            ),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: onCreateHabit,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Crear mi primer hábito'),
-            ),
-          ],
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: onCreateHabit,
+                icon: const Icon(Icons.add_rounded),
+                label: Text(l10n.createFirstHabit),
+              ),
+            ],
+          ),
         ),
       ),
     );

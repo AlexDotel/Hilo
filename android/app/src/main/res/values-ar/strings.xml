@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_standard_label">Hilo · الخريطة الحرارية (4×3)</string>
+    <string name="widget_compact_label">Hilo · عادة سريعة (2×2)</string>
+    <string name="widget_heatmap_cd">الخريطة الحرارية للعادات</string>
+    <string name="widget_streak_bg_cd">خلفية حالة السلسلة</string>
+    <string name="widget_week_bar_cd">تقدّم هذا الأسبوع</string>
+    <string name="widget_habit_fallback">عادة</string>
+    <string name="widget_days_compact">%1$dي</string>
+    <string name="widget_weekly_default">0/7 هذا الأسبوع</string>
+    <string name="widget_celebrate_msg">خيطك متصل! 🎉</string>
+    <string name="widget_celebrate_cta">✓ أُنجز اليوم!</string>
+    <string name="widget_urgent_msg">⏳ متبقي %1$d ساعة! أنقذ خيطك</string>
+    <string name="widget_urgent_cta">⚡ أكمل الآن!</string>
+    <string name="widget_active_cta">+ تسجيل</string>
+    <string name="widget_fresh_msg">ابدأ خيطك اليوم ✨</string>
+    <string name="widget_fresh_cta">+ ابدأ اليوم</string>
+</resources>

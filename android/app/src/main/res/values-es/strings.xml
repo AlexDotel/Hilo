@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_standard_label">Hilo · Mapa de Calor (4×3)</string>
+    <string name="widget_compact_label">Hilo · Hábito Rápido (2×2)</string>
+    <string name="widget_heatmap_cd">Mapa de calor de hábitos</string>
+    <string name="widget_streak_bg_cd">Fondo de estado de racha</string>
+    <string name="widget_week_bar_cd">Progreso de esta semana</string>
+    <string name="widget_habit_fallback">Hábito</string>
+    <string name="widget_days_compact">%1$dd</string>
+    <string name="widget_weekly_default">0/7 esta semana</string>
+    <string name="widget_celebrate_msg">¡Hilo intacto! 🎉</string>
+    <string name="widget_celebrate_cta">✓ ¡Hecho hoy!</string>
+    <string name="widget_urgent_msg">⏳ ¡Quedan %1$dh! Salva tu hilo</string>
+    <string name="widget_urgent_cta">⚡ ¡Completar ya!</string>
+    <string name="widget_active_cta">+ Registrar</string>
+    <string name="widget_fresh_msg">Empieza hoy tu hilo ✨</string>
+    <string name="widget_fresh_cta">+ Empezar hoy</string>
+</resources>

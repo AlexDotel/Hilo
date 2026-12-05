@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_standard_label">Hilo · Heatmap (4×3)</string>
+    <string name="widget_compact_label">Hilo · Schnell-Habit (2×2)</string>
+    <string name="widget_heatmap_cd">Gewohnheits-Heatmap</string>
+    <string name="widget_streak_bg_cd">Hintergrund des Serienstatus</string>
+    <string name="widget_week_bar_cd">Fortschritt dieser Woche</string>
+    <string name="widget_habit_fallback">Gewohnheit</string>
+    <string name="widget_days_compact">%1$dT</string>
+    <string name="widget_weekly_default">0/7 diese Woche</string>
+    <string name="widget_celebrate_msg">Faden intakt! 🎉</string>
+    <string name="widget_celebrate_cta">✓ Heute erledigt!</string>
+    <string name="widget_urgent_msg">⏳ Noch %1$dh! Rette deine Serie</string>
+    <string name="widget_urgent_cta">⚡ Jetzt abhaken!</string>
+    <string name="widget_active_cta">+ Eintragen</string>
+    <string name="widget_fresh_msg">Starte heute deinen Faden ✨</string>
+    <string name="widget_fresh_cta">+ Heute starten</string>
+</resources>

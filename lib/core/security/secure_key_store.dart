@@ -15,6 +15,9 @@ abstract interface class SecureKeyStorePort {
 
   Future<bool> isWidgetPrivacyModeEnabled();
   Future<void> setWidgetPrivacyModeEnabled(bool enabled);
+
+  Future<String?> getPreferredLocaleTag();
+  Future<void> setPreferredLocaleTag(String? tag);
 }
 
 final class FlutterSecureKeyStore implements SecureKeyStorePort {
@@ -28,6 +31,7 @@ final class FlutterSecureKeyStore implements SecureKeyStorePort {
   static const _biometricKey = 'hilo_biometric_lock_v1';
   static const _screenPrivacyKey = 'hilo_screen_privacy_v1';
   static const _widgetPrivacyKey = 'hilo_widget_privacy_v1';
+  static const _localeKey = 'hilo_preferred_locale_v1';
 
   final FlutterSecureStorage _storage;
 
@@ -65,6 +69,17 @@ final class FlutterSecureKeyStore implements SecureKeyStorePort {
   @override
   Future<void> setWidgetPrivacyModeEnabled(bool enabled) =>
       _storage.write(key: _widgetPrivacyKey, value: enabled ? 'true' : 'false');
+
+  @override
+  Future<String?> getPreferredLocaleTag() => _storage.read(key: _localeKey);
+
+  @override
+  Future<void> setPreferredLocaleTag(String? tag) {
+    if (tag == null || tag.isEmpty) {
+      return _storage.delete(key: _localeKey);
+    }
+    return _storage.write(key: _localeKey, value: tag);
+  }
 
   static bool _isValidHexKey(String value) =>
       value.length == 64 && RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(value);

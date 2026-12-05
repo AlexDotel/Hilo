@@ -1,11 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hilo/core/di/providers.dart';
+import 'package:hilo/core/l10n/supported_locales.dart';
 import 'package:hilo/core/theme/hilo_theme.dart';
 import 'package:hilo/features/habits/domain/habit.dart';
 import 'package:hilo/features/habits/presentation/habit_editor_sheet.dart';
 import 'package:hilo/features/habits/presentation/habit_icons.dart';
+import 'package:hilo/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HabitsScreen extends ConsumerWidget {
   const HabitsScreen({super.key});
@@ -13,14 +15,15 @@ class HabitsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.hiloColors;
+    final l10n = AppLocalizations.of(context)!;
     final allHabitsAsync = ref.watch(allHabitsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Hábitos'),
+        title: Text(l10n.habitsTitle),
         actions: [
           IconButton(
-            tooltip: 'Seguridad y Ajustes',
+            tooltip: l10n.securitySettingsTooltip,
             icon: const Icon(Icons.shield_outlined),
             onPressed: () => _showSecuritySettings(context, ref),
           ),
@@ -29,35 +32,44 @@ class HabitsScreen extends ConsumerWidget {
       ),
       body: allHabitsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Center(child: Text(l10n.errorGeneric('$err'))),
         data: (habits) {
           final active = habits.where((h) => !h.isArchived).toList();
           final archived = habits.where((h) => h.isArchived).toList();
 
           if (habits.isEmpty) {
             return Center(
-              child: Text(
-                'Aún no has creado hábitos.',
-                style: TextStyle(color: colors.textSecondary),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  l10n.noHabitsYet,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: colors.textSecondary),
+                ),
               ),
             );
           }
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-            children: [
-              if (active.isNotEmpty) ...[
-                _SectionTitle('ACTIVOS (${active.length})'),
-                const SizedBox(height: 8),
-                ...active.map((h) => _HabitRow(habit: h)),
-              ],
-              if (archived.isNotEmpty) ...[
-                const SizedBox(height: 20),
-                _SectionTitle('ARCHIVADOS (${archived.length})'),
-                const SizedBox(height: 8),
-                ...archived.map((h) => _HabitRow(habit: h)),
-              ],
-            ],
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+                children: [
+                  if (active.isNotEmpty) ...[
+                    _SectionTitle(l10n.activeSection(active.length)),
+                    const SizedBox(height: 8),
+                    ...active.map((h) => _HabitRow(habit: h)),
+                  ],
+                  if (archived.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    _SectionTitle(l10n.archivedSection(archived.length)),
+                    const SizedBox(height: 8),
+                    ...archived.map((h) => _HabitRow(habit: h)),
+                  ],
+                ],
+              ),
+            ),
           );
         },
       ),
@@ -100,6 +112,7 @@ class _HabitRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.hiloColors;
+    final l10n = AppLocalizations.of(context)!;
     final accent = HiloHabitPalette.fromHex(habit.colorHex);
     final controller = ref.read(trackingControllerProvider);
 
@@ -117,13 +130,17 @@ class _HabitRow extends ConsumerWidget {
           ),
           title: Text(
             habit.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontWeight: FontWeight.w600,
               color: colors.textPrimary,
             ),
           ),
           subtitle: Text(
-            _scheduleSummary(habit),
+            _scheduleSummary(habit, l10n),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 12, color: colors.textSecondary),
           ),
           trailing: PopupMenuButton<String>(
@@ -138,12 +155,14 @@ class _HabitRow extends ConsumerWidget {
               }
             },
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'edit', child: Text('Editar')),
+              PopupMenuItem(value: 'edit', child: Text(l10n.actionEdit)),
               PopupMenuItem(
                 value: 'archive',
-                child: Text(habit.isArchived ? 'Restaurar' : 'Archivar'),
+                child: Text(
+                  habit.isArchived ? l10n.actionRestore : l10n.actionArchive,
+                ),
               ),
-              const PopupMenuItem(value: 'delete', child: Text('Eliminar')),
+              PopupMenuItem(value: 'delete', child: Text(l10n.actionDelete)),
             ],
           ),
           onTap: () => showHabitEditorSheet(context, existing: habit),
@@ -152,15 +171,15 @@ class _HabitRow extends ConsumerWidget {
     );
   }
 
-  String _scheduleSummary(Habit h) {
+  String _scheduleSummary(Habit h, AppLocalizations l10n) {
     final freq = switch (h.schedule) {
-      DailySchedule() => 'Todos los días',
+      DailySchedule() => l10n.scheduleEveryDay,
       SpecificDaysSchedule(:final weekdays) =>
-        '${weekdays.length} días por semana',
+        l10n.scheduleDaysPerWeek(weekdays.length),
       TimesPerWeekSchedule(:final timesPerWeek) =>
-        '$timesPerWeek veces por semana',
+        l10n.scheduleTimesPerWeek(timesPerWeek),
     };
-    final shield = h.allowShields ? ' · Escudos activos' : '';
+    final shield = h.allowShields ? l10n.shieldsActiveSuffix : '';
     return '$freq$shield';
   }
 }
@@ -202,127 +221,220 @@ class _SecurityAndThemeSheetState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final themeMode = ref.watch(themeModeProvider);
+    final selectedLocale = ref.watch(localeProvider);
     final keyStore = ref.read(secureKeyStoreProvider);
     final biometricGuard = ref.read(biometricGuardProvider);
 
+    final currentLanguageName = selectedLocale == null
+        ? l10n.languageSystem
+        : HiloLocales.options
+            .where((o) =>
+                o.locale.languageCode == selectedLocale.languageCode &&
+                o.locale.countryCode == selectedLocale.countryCode)
+            .map((o) => o.nativeName)
+            .firstOrNull ??
+            selectedLocale.languageCode;
+
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Apariencia y Seguridad',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 14),
-            SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, label: Text('Sistema')),
-                ButtonSegment(value: ThemeMode.light, label: Text('Claro')),
-                ButtonSegment(value: ThemeMode.dark, label: Text('Oscuro')),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.85,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.appearanceAndSecurity,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 14),
+              SegmentedButton<ThemeMode>(
+                segments: [
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    label: Text(
+                      l10n.themeSystem,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.light,
+                    label: Text(
+                      l10n.themeLight,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.dark,
+                    label: Text(
+                      l10n.themeDark,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+                selected: {themeMode},
+                onSelectionChanged: (v) =>
+                    ref.read(themeModeProvider.notifier).setThemeMode(v.first),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.language_rounded),
+                title: Text(l10n.languageSection),
+                subtitle: Text(currentLanguageName),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _showLanguagePicker(context),
+              ),
+              const Divider(height: 16),
+              if (!_loaded)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else ...[
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: _biometric,
+                  title: Text(l10n.biometricLockTitle),
+                  subtitle: Text(l10n.biometricLockSubtitle),
+                  onChanged: (v) async {
+                    await keyStore.setBiometricLockEnabled(v);
+                    if (!mounted) return;
+                    setState(() => _biometric = v);
+                  },
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: _screenPrivacy,
+                  title: Text(l10n.screenPrivacyTitle),
+                  subtitle: Text(l10n.screenPrivacySubtitle),
+                  onChanged: (v) async {
+                    await keyStore.setScreenPrivacyEnabled(v);
+                    await biometricGuard.setScreenPrivacy(v);
+                    if (!mounted) return;
+                    setState(() => _screenPrivacy = v);
+                  },
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: _widgetPrivacy,
+                  title: Text(l10n.widgetPrivacyTitle),
+                  subtitle: Text(l10n.widgetPrivacySubtitle),
+                  onChanged: (v) async {
+                    await keyStore.setWidgetPrivacyModeEnabled(v);
+                    await ref.read(widgetSyncServiceProvider).syncNow();
+                    if (!mounted) return;
+                    setState(() => _widgetPrivacy = v);
+                  },
+                ),
               ],
-              selected: {themeMode},
-              onSelectionChanged: (v) =>
-                  ref.read(themeModeProvider.notifier).setThemeMode(v.first),
-            ),
-            const SizedBox(height: 16),
-            if (!_loaded)
-              const Center(child: CircularProgressIndicator())
-            else ...[
-              SwitchListTile.adaptive(
+              const Divider(height: 24),
+              ListTile(
                 contentPadding: EdgeInsets.zero,
-                value: _biometric,
-                title: const Text('Bloqueo biométrico'),
-                subtitle: const Text(
-                  'Solicita huella o rostro al abrir Hilo.',
-                ),
-                onChanged: (v) async {
-                  await keyStore.setBiometricLockEnabled(v);
-                  setState(() => _biometric = v);
-                },
+                leading: const Icon(Icons.enhanced_encryption_outlined),
+                title: Text(l10n.exportBackupTitle),
+                subtitle: Text(l10n.exportBackupSubtitle),
+                onTap: () => _exportBackupDialog(context),
               ),
-              SwitchListTile.adaptive(
+              ListTile(
                 contentPadding: EdgeInsets.zero,
-                value: _screenPrivacy,
-                title: const Text('Protección de pantalla (FLAG_SECURE)'),
-                subtitle: const Text(
-                  'Oculta el contenido en apps recientes y bloquea capturas.',
-                ),
-                onChanged: (v) async {
-                  await keyStore.setScreenPrivacyEnabled(v);
-                  await biometricGuard.setScreenPrivacy(v);
-                  setState(() => _screenPrivacy = v);
-                },
-              ),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                value: _widgetPrivacy,
-                title: const Text('Modo privado en el widget Android'),
-                subtitle: const Text(
-                  'Oculta los nombres de hábitos en la pantalla de inicio.',
-                ),
-                onChanged: (v) async {
-                  await keyStore.setWidgetPrivacyModeEnabled(v);
-                  await ref.read(widgetSyncServiceProvider).syncNow();
-                  setState(() => _widgetPrivacy = v);
-                },
+                leading: const Icon(Icons.restore_rounded),
+                title: Text(l10n.importBackupTitle),
+                subtitle: Text(l10n.importBackupSubtitle),
+                onTap: () => _importBackupDialog(context),
               ),
             ],
-            const Divider(height: 24),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.enhanced_encryption_outlined),
-              title: const Text('Exportar respaldo cifrado (.hilo)'),
-              subtitle: const Text('Cifrado local AES-256-GCM con tu contraseña.'),
-              onTap: () => _exportBackupDialog(context),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.restore_rounded),
-              title: const Text('Importar respaldo cifrado'),
-              subtitle: const Text('Restaura hábitos e historial desde texto .hilo.'),
-              onTap: () => _importBackupDialog(context),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Future<void> _exportBackupDialog(BuildContext context) async {
-    final passController = TextEditingController();
-    String? passphrase;
-    try {
-      passphrase = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Contraseña del respaldo'),
-          content: TextField(
-            controller: passController,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'Mínimo 8 caracteres',
+  Future<void> _showLanguagePicker(BuildContext context) async {
+    final selectedLocale = ref.read(localeProvider);
+    final selectedTag = HiloLocales.toTag(selectedLocale);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx)!;
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(ctx).size.height * 0.75,
+            ),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              children: [
+                Text(
+                  l10n.languageSection,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.languageSystem),
+                  trailing: selectedTag == null
+                      ? Icon(
+                          Icons.check_rounded,
+                          color: ctx.hiloColors.accentPrimary,
+                        )
+                      : null,
+                  onTap: () async {
+                    await ref.read(localeProvider.notifier).setLocale(null);
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                ),
+                ...HiloLocales.options.map((option) {
+                  final isSelected = selectedTag == option.tag;
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(option.nativeName),
+                    trailing: isSelected
+                        ? Icon(
+                            Icons.check_rounded,
+                            color: ctx.hiloColors.accentPrimary,
+                          )
+                        : null,
+                    onTap: () async {
+                      await ref
+                          .read(localeProvider.notifier)
+                          .setLocale(option.locale);
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+                  );
+                }),
+              ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, passController.text),
-              child: const Text('Cifrar'),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      passController.clear();
-      passController.dispose();
-    }
+        );
+      },
+    );
+  }
+
+  Future<void> _exportBackupDialog(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final passphrase = await showDialog<String>(
+      context: context,
+      builder: (_) => const _ExportBackupDialog(),
+    );
     if (passphrase == null || !context.mounted) return;
 
     final result =
@@ -333,9 +445,7 @@ class _SecurityAndThemeSheetState
         await Clipboard.setData(ClipboardData(text: envelope));
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Respaldo cifrado AES-256 copiado al portapapeles.'),
-          ),
+          SnackBar(content: Text(l10n.backupCopiedSnack)),
         );
       },
       failure: (err) {
@@ -347,64 +457,16 @@ class _SecurityAndThemeSheetState
   }
 
   Future<void> _importBackupDialog(BuildContext context) async {
-    final dataController = TextEditingController();
-    final passController = TextEditingController();
-    String envelope = '';
-    String passphrase = '';
-    bool? confirmed;
+    final l10n = AppLocalizations.of(context)!;
+    final payload = await showDialog<({String envelope, String passphrase})>(
+      context: context,
+      builder: (_) => const _ImportBackupDialog(),
+    );
+    if (payload == null || !context.mounted) return;
 
-    try {
-      confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Importar respaldo .hilo'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: dataController,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Contenido cifrado (.hilo)',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: passController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Contraseña',
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Importar'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed == true) {
-        envelope = dataController.text.trim();
-        passphrase = passController.text;
-      }
-    } finally {
-      dataController.clear();
-      passController.clear();
-      dataController.dispose();
-      passController.dispose();
-    }
-
-    if (confirmed != true || !context.mounted) return;
     final res = await ref.read(backupServiceProvider).importEncrypted(
-          encryptedEnvelope: envelope,
-          passphrase: passphrase,
+          encryptedEnvelope: payload.envelope,
+          passphrase: payload.passphrase,
         );
     if (!context.mounted) return;
     res.when(
@@ -412,7 +474,7 @@ class _SecurityAndThemeSheetState
         await ref.read(widgetSyncServiceProvider).syncNow();
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Se importaron $count hábitos correctamente.')),
+          SnackBar(content: Text(l10n.importedHabitsSnack(count))),
         );
       },
       failure: (err) {
@@ -420,6 +482,129 @@ class _SecurityAndThemeSheetState
           SnackBar(content: Text(err.message)),
         );
       },
+    );
+  }
+}
+
+class _ExportBackupDialog extends StatefulWidget {
+  const _ExportBackupDialog();
+
+  @override
+  State<_ExportBackupDialog> createState() => _ExportBackupDialogState();
+}
+
+class _ExportBackupDialogState extends State<_ExportBackupDialog> {
+  late final TextEditingController _passController;
+
+  @override
+  void initState() {
+    super.initState();
+    _passController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _passController.clear();
+    _passController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.backupPasswordTitle),
+      content: TextField(
+        controller: _passController,
+        obscureText: true,
+        decoration: InputDecoration(
+          labelText: l10n.backupPasswordHint,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.actionCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _passController.text),
+          child: Text(l10n.actionEncrypt),
+        ),
+      ],
+    );
+  }
+}
+
+class _ImportBackupDialog extends StatefulWidget {
+  const _ImportBackupDialog();
+
+  @override
+  State<_ImportBackupDialog> createState() => _ImportBackupDialogState();
+}
+
+class _ImportBackupDialogState extends State<_ImportBackupDialog> {
+  late final TextEditingController _dataController;
+  late final TextEditingController _passController;
+
+  @override
+  void initState() {
+    super.initState();
+    _dataController = TextEditingController();
+    _passController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _dataController.clear();
+    _passController.clear();
+    _dataController.dispose();
+    _passController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.importBackupDialogTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _dataController,
+              maxLines: 3,
+              decoration: InputDecoration(
+                labelText: l10n.encryptedContentLabel,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _passController,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: l10n.passwordLabel,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.actionCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+            context,
+            (
+              envelope: _dataController.text.trim(),
+              passphrase: _passController.text,
+            ),
+          ),
+          child: Text(l10n.actionImport),
+        ),
+      ],
     );
   }
 }

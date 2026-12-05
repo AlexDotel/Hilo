@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_standard_label">Hilo · 히트맵 (4×3)</string>
+    <string name="widget_compact_label">Hilo · 빠른 습관 (2×2)</string>
+    <string name="widget_heatmap_cd">습관 히트맵</string>
+    <string name="widget_streak_bg_cd">연속 기록 배경</string>
+    <string name="widget_week_bar_cd">이번 주 진행률</string>
+    <string name="widget_habit_fallback">습관</string>
+    <string name="widget_days_compact">%1$d일</string>
+    <string name="widget_weekly_default">이번 주 0/7</string>
+    <string name="widget_celebrate_msg">연속 기록 유지! 🎉</string>
+    <string name="widget_celebrate_cta">✓ 오늘 완료!</string>
+    <string name="widget_urgent_msg">⏳ %1$d시간 남음! 기록을 지켜요</string>
+    <string name="widget_urgent_cta">⚡ 지금 완료!</string>
+    <string name="widget_active_cta">+ 체크인</string>
+    <string name="widget_fresh_msg">오늘 첫 실을 이어보세요 ✨</string>
+    <string name="widget_fresh_cta">+ 오늘 시작</string>
+</resources>

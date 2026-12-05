@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hilo/core/di/providers.dart';
+import 'package:hilo/core/security/biometric_guard.dart';
 import 'package:hilo/features/habits/presentation/habit_editor_sheet.dart';
 import 'package:hilo/features/habits/presentation/habits_screen.dart';
 import 'package:hilo/features/tracking/presentation/heatmap_screen.dart';
 import 'package:hilo/features/tracking/presentation/today_screen.dart';
+import 'package:hilo/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HiloShell extends ConsumerStatefulWidget {
@@ -16,10 +18,19 @@ class HiloShell extends ConsumerStatefulWidget {
 }
 
 class _HiloShellState extends ConsumerState<HiloShell>
-    with WidgetsBindingObserver {
-  int _currentIndex = 0;
+    with WidgetsBindingObserver, RestorationMixin {
+  final RestorableInt _currentIndex = RestorableInt(0);
   late bool _locked;
   bool _authenticating = false;
+  String? _biometricError;
+
+  @override
+  String get restorationId => 'hilo_shell';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_currentIndex, 'tab_index');
+  }
 
   @override
   void initState() {
@@ -34,6 +45,7 @@ class _HiloShellState extends ConsumerState<HiloShell>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _currentIndex.dispose();
     super.dispose();
   }
 
@@ -56,17 +68,46 @@ class _HiloShellState extends ConsumerState<HiloShell>
     final enabled =
         await ref.read(secureKeyStoreProvider).isBiometricLockEnabled();
     if (mounted && enabled && !_locked) {
-      setState(() => _locked = true);
+      setState(() {
+        _locked = true;
+        _biometricError = null;
+      });
     }
   }
 
   Future<void> _unlock() async {
-    if (_authenticating) return;
+    if (_authenticating || !mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final reason = l10n?.biometricReason ?? 'Unlock Hilo to access your habits';
     _authenticating = true;
     try {
-      final ok = await ref.read(biometricGuardProvider).authenticate();
-      if (mounted && ok) {
-        setState(() => _locked = false);
+      final outcome = await ref
+          .read(biometricGuardProvider)
+          .authenticate(localizedReason: reason);
+      if (!mounted) return;
+      switch (outcome) {
+        case BiometricAuthOutcome.authenticated:
+          setState(() {
+            _locked = false;
+            _biometricError = null;
+          });
+        case BiometricAuthOutcome.unavailable:
+          // Device biometrics were disabled/revoked while app was locked.
+          // Disable lock preference so user is not permanently locked out.
+          await ref.read(secureKeyStoreProvider).setBiometricLockEnabled(false);
+          if (!mounted) return;
+          setState(() {
+            _locked = false;
+            _biometricError = null;
+          });
+          final msg = l10n?.biometricUnavailableError;
+          if (msg != null) {
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              SnackBar(content: Text(msg)),
+            );
+          }
+        case BiometricAuthOutcome.cancelled:
+          setState(() => _biometricError = null);
       }
     } finally {
       _authenticating = false;
@@ -75,25 +116,43 @@ class _HiloShellState extends ConsumerState<HiloShell>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     if (_locked) {
       return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.lock_outline_rounded, size: 48),
-              const SizedBox(height: 16),
-              const Text(
-                'Hilo está bloqueado',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.lock_outline_rounded, size: 48),
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.lockedTitle,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (_biometricError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _biometricError!,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _unlock,
+                    icon: const Icon(Icons.fingerprint_rounded),
+                    label: Text(l10n.unlockButton),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _unlock,
-                icon: const Icon(Icons.fingerprint_rounded),
-                label: const Text('Desbloquear'),
-              ),
-            ],
+            ),
           ),
         ),
       );
@@ -101,7 +160,7 @@ class _HiloShellState extends ConsumerState<HiloShell>
 
     return Scaffold(
       body: IndexedStack(
-        index: _currentIndex,
+        index: _currentIndex.value,
         children: [
           TodayScreen(
             onCreateHabit: () => showHabitEditorSheet(context),
@@ -111,28 +170,28 @@ class _HiloShellState extends ConsumerState<HiloShell>
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        tooltip: 'Nuevo hábito',
+        tooltip: l10n.newHabitTooltip,
         onPressed: () => showHabitEditorSheet(context),
         child: const Icon(Icons.add_rounded),
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (i) => setState(() => _currentIndex = i),
-        destinations: const [
+        selectedIndex: _currentIndex.value,
+        onDestinationSelected: (i) => setState(() => _currentIndex.value = i),
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.today_outlined),
-            selectedIcon: Icon(Icons.today_rounded),
-            label: 'Hoy',
+            icon: const Icon(Icons.today_outlined),
+            selectedIcon: const Icon(Icons.today_rounded),
+            label: l10n.navToday,
           ),
           NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view_rounded),
-            label: 'Mapa',
+            icon: const Icon(Icons.grid_view_outlined),
+            selectedIcon: const Icon(Icons.grid_view_rounded),
+            label: l10n.navHeatmap,
           ),
           NavigationDestination(
-            icon: Icon(Icons.tune_outlined),
-            selectedIcon: Icon(Icons.tune_rounded),
-            label: 'Hábitos',
+            icon: const Icon(Icons.tune_outlined),
+            selectedIcon: const Icon(Icons.tune_rounded),
+            label: l10n.navHabits,
           ),
         ],
       ),

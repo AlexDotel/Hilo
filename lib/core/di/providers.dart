@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hilo/core/clock/clock.dart';
 import 'package:hilo/core/database/hilo_database.dart';
 import 'package:hilo/core/error/result.dart';
+import 'package:hilo/core/l10n/supported_locales.dart';
 import 'package:hilo/core/security/backup_crypto_service.dart';
 import 'package:hilo/core/security/biometric_guard.dart';
 import 'package:hilo/core/security/secure_key_store.dart';
@@ -86,6 +87,25 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
 );
 
+/// Optional initial locale tag loaded from secure storage at app bootstrap.
+final initialLocaleTagProvider = Provider<String?>((ref) => null);
+
+class LocaleNotifier extends Notifier<Locale?> {
+  @override
+  Locale? build() => HiloLocales.parseTag(ref.watch(initialLocaleTagProvider));
+
+  Future<void> setLocale(Locale? locale) async {
+    state = locale;
+    await ref
+        .read(secureKeyStoreProvider)
+        .setPreferredLocaleTag(HiloLocales.toTag(locale));
+  }
+}
+
+final localeProvider = NotifierProvider<LocaleNotifier, Locale?>(
+  LocaleNotifier.new,
+);
+
 class CurrentDateNotifier extends Notifier<LocalDate> {
   @override
   LocalDate build() => ref.watch(clockProvider).today();
@@ -131,7 +151,7 @@ final trackingControllerProvider = Provider<TrackingController>(
 );
 
 final class TrackingController {
-  const TrackingController({
+  TrackingController({
     required this.habitRepository,
     required this.logRepository,
     required this.widgetSyncService,
@@ -144,6 +164,21 @@ final class TrackingController {
   final Clock clock;
 
   static const _uuid = Uuid();
+  final Set<String> _inFlight = <String>{};
+
+  Future<Result<void, AppFailure>> _runExclusive(
+    String lockKey,
+    Future<Result<void, AppFailure>> Function() action,
+  ) async {
+    if (!_inFlight.add(lockKey)) {
+      return const Success(null);
+    }
+    try {
+      return await action();
+    } finally {
+      _inFlight.remove(lockKey);
+    }
+  }
 
   Future<Result<Habit, AppFailure>> saveHabit({
     String? existingId,
@@ -204,92 +239,99 @@ final class TrackingController {
   Future<Result<void, AppFailure>> toggleBinaryHabit(
     Habit habit,
     LocalDate date,
-  ) async {
-    final existing = await logRepository.getLogForHabitOnDate(habit.id, date);
-    final Result<Object?, AppFailure> res;
-    if (existing?.isCompleted == true) {
-      res = await logRepository.deleteLog(habit.id, date);
-    } else {
-      res = await logRepository.upsertLog(
-        HabitLog(
-          id: existing?.id ?? _uuid.v4(),
-          habitId: habit.id,
-          date: date,
-          status: LogStatus.completed,
-          value: 1.0,
-          note: existing?.note,
-          updatedAtEpochMs: clock.now().millisecondsSinceEpoch,
-        ),
-      );
-    }
-    if (res.isSuccess) {
-      await widgetSyncService.syncNow();
-      return const Success(null);
-    }
-    return Failure(res.errorOrNull!);
+  ) {
+    return _runExclusive('toggle:${habit.id}:${date.toIsoString()}', () async {
+      final existing = await logRepository.getLogForHabitOnDate(habit.id, date);
+      final Result<Object?, AppFailure> res;
+      if (existing?.isCompleted == true) {
+        res = await logRepository.deleteLog(habit.id, date);
+      } else {
+        res = await logRepository.upsertLog(
+          HabitLog(
+            id: existing?.id ?? _uuid.v4(),
+            habitId: habit.id,
+            date: date,
+            status: LogStatus.completed,
+            value: 1.0,
+            note: existing?.note,
+            updatedAtEpochMs: clock.now().millisecondsSinceEpoch,
+          ),
+        );
+      }
+      if (res.isSuccess) {
+        await widgetSyncService.syncNow();
+        return const Success(null);
+      }
+      return Failure(res.errorOrNull!);
+    });
   }
 
   Future<Result<void, AppFailure>> adjustQuantitativeHabit(
     Habit habit,
     LocalDate date,
     double delta,
-  ) async {
-    final existing = await logRepository.getLogForHabitOnDate(habit.id, date);
-    final current = existing?.isRestDay == true ? 0.0 : (existing?.value ?? 0.0);
-    final next = (current + delta).clamp(0.0, habit.targetValue * 3);
+  ) {
+    return _runExclusive('adjust:${habit.id}:${date.toIsoString()}', () async {
+      final existing = await logRepository.getLogForHabitOnDate(habit.id, date);
+      final current =
+          existing?.isRestDay == true ? 0.0 : (existing?.value ?? 0.0);
+      final next = (current + delta).clamp(0.0, habit.targetValue * 3);
 
-    final Result<Object?, AppFailure> res;
-    if (next <= 0) {
-      res = await logRepository.deleteLog(habit.id, date);
-    } else {
-      res = await logRepository.upsertLog(
-        HabitLog(
-          id: existing?.id ?? _uuid.v4(),
-          habitId: habit.id,
-          date: date,
-          status: next >= habit.targetValue
-              ? LogStatus.completed
-              : LogStatus.partial,
-          value: next,
-          note: existing?.note,
-          updatedAtEpochMs: clock.now().millisecondsSinceEpoch,
-        ),
-      );
-    }
-    if (res.isSuccess) {
-      await widgetSyncService.syncNow();
-      return const Success(null);
-    }
-    return Failure(res.errorOrNull!);
+      final Result<Object?, AppFailure> res;
+      if (next <= 0) {
+        res = await logRepository.deleteLog(habit.id, date);
+      } else {
+        res = await logRepository.upsertLog(
+          HabitLog(
+            id: existing?.id ?? _uuid.v4(),
+            habitId: habit.id,
+            date: date,
+            status: next >= habit.targetValue
+                ? LogStatus.completed
+                : LogStatus.partial,
+            value: next,
+            note: existing?.note,
+            updatedAtEpochMs: clock.now().millisecondsSinceEpoch,
+          ),
+        );
+      }
+      if (res.isSuccess) {
+        await widgetSyncService.syncNow();
+        return const Success(null);
+      }
+      return Failure(res.errorOrNull!);
+    });
   }
 
   Future<Result<void, AppFailure>> toggleRestDay(
     Habit habit,
     LocalDate date, {
     String? note,
-  }) async {
-    final existing = await logRepository.getLogForHabitOnDate(habit.id, date);
-    final Result<Object?, AppFailure> res;
-    if (existing?.isRestDay == true) {
-      res = await logRepository.deleteLog(habit.id, date);
-    } else {
-      res = await logRepository.upsertLog(
-        HabitLog(
-          id: existing?.id ?? _uuid.v4(),
-          habitId: habit.id,
-          date: date,
-          status: LogStatus.restDay,
-          value: 0,
-          note: note ?? existing?.note,
-          updatedAtEpochMs: clock.now().millisecondsSinceEpoch,
-        ),
-      );
-    }
-    if (res.isSuccess) {
-      await widgetSyncService.syncNow();
-      return const Success(null);
-    }
-    return Failure(res.errorOrNull!);
+  }) {
+    return _runExclusive('rest:${habit.id}:${date.toIsoString()}', () async {
+      final existing = await logRepository.getLogForHabitOnDate(habit.id, date);
+      final Result<Object?, AppFailure> res;
+      if (existing?.isRestDay == true) {
+        res = await logRepository.deleteLog(habit.id, date);
+      } else {
+        res = await logRepository.upsertLog(
+          HabitLog(
+            id: existing?.id ?? _uuid.v4(),
+            habitId: habit.id,
+            date: date,
+            status: LogStatus.restDay,
+            value: 0,
+            note: note ?? existing?.note,
+            updatedAtEpochMs: clock.now().millisecondsSinceEpoch,
+          ),
+        );
+      }
+      if (res.isSuccess) {
+        await widgetSyncService.syncNow();
+        return const Success(null);
+      }
+      return Failure(res.errorOrNull!);
+    });
   }
 
   Future<Result<void, AppFailure>> updateNote(

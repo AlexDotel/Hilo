@@ -44,7 +44,7 @@
         android:layout_marginTop="10dp"
         android:layout_marginBottom="10dp"
         android:layout_weight="1"
-        android:contentDescription="Mapa de calor de hábitos"
+        android:contentDescription="@string/widget_heatmap_cd"
         android:scaleType="fitCenter" />
 
     <LinearLayout

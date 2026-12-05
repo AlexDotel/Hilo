@@ -1,10 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:hilo/core/theme/hilo_theme.dart';
 import 'package:hilo/features/tracking/domain/heatmap_builder.dart';
+import 'package:hilo/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// High-performance GitHub-style 7-row contribution heatmap grid rendered via
-/// [CustomPainter], supporting 16-week and 52-week scrollable views and tap
-/// hit-testing per cell.
+/// [CustomPainter], supporting 16-week and 52-week scrollable views, RTL
+/// directionality, and tap hit-testing per cell.
 class HeatmapGrid extends StatelessWidget {
   const HeatmapGrid({
     super.key,
@@ -23,11 +24,22 @@ class HeatmapGrid extends StatelessWidget {
   final double cellGap;
   final ValueChanged<HeatmapCell>? onCellTap;
 
-  static const _weekdayLabels = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-
   @override
   Widget build(BuildContext context) {
     final colors = context.hiloColors;
+    final l10n = AppLocalizations.of(context);
+    final weekdayLabels = l10n != null
+        ? [
+            l10n.weekdayMon,
+            l10n.weekdayTue,
+            l10n.weekdayWed,
+            l10n.weekdayThu,
+            l10n.weekdayFri,
+            l10n.weekdaySat,
+            l10n.weekdaySun,
+          ]
+        : const ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
     final ramp = accentColor != null
         ? colors.rampForAccent(accentColor!)
         : colors.heatmapLevels;
@@ -39,15 +51,17 @@ class HeatmapGrid extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(right: 8),
+          padding: const EdgeInsetsDirectional.only(end: 8),
           child: Column(
             children: List.generate(7, (row) {
               return SizedBox(
                 height: cellSize + (row < 6 ? cellGap : 0),
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    _weekdayLabels[row],
+                    weekdayLabels[row],
+                    maxLines: 1,
+                    textScaler: TextScaler.noScaling,
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w500,

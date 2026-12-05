@@ -7,7 +7,7 @@
         android:id="@+id/compact_bg_image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="Fondo de estado de racha"
+        android:contentDescription="@string/widget_streak_bg_cd"
         android:scaleType="fitXY"
         android:src="@drawable/widget_bg_active" />
 
@@ -50,7 +50,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Empieza hoy tu hilo"
+                android:text="@string/widget_fresh_msg"
                 android:textColor="#F5F5F4"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -63,7 +63,7 @@
             android:layout_marginTop="6dp"
             android:layout_marginBottom="6dp"
             android:layout_weight="1"
-            android:contentDescription="Progreso de esta semana"
+            android:contentDescription="@string/widget_week_bar_cd"
             android:scaleType="fitCenter" />
 
         <TextView
@@ -72,7 +72,7 @@
             android:layout_height="32dp"
             android:background="@drawable/hilo_widget_pill_btn_bg"
             android:gravity="center"
-            android:text="+ Registrar"
+            android:text="@string/widget_active_cta"
             android:textColor="#FFFFFF"
             android:textSize="11.5sp"
             android:textStyle="bold" />

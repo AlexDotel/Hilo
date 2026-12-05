@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_standard_label">Hilo · 熱力圖 (4×3)</string>
+    <string name="widget_compact_label">Hilo · 快速習慣 (2×2)</string>
+    <string name="widget_heatmap_cd">習慣熱力圖</string>
+    <string name="widget_streak_bg_cd">連續紀錄背景</string>
+    <string name="widget_week_bar_cd">本週進度</string>
+    <string name="widget_habit_fallback">習慣</string>
+    <string name="widget_days_compact">%1$d天</string>
+    <string name="widget_weekly_default">本週 0/7</string>
+    <string name="widget_celebrate_msg">習慣線不斷！ 🎉</string>
+    <string name="widget_celebrate_cta">✓ 今日完成！</string>
+    <string name="widget_urgent_msg">⏳ 剩 %1$d 小時！守護紀錄</string>
+    <string name="widget_urgent_cta">⚡ 立即完成！</string>
+    <string name="widget_active_cta">+ 打卡</string>
+    <string name="widget_fresh_msg">今天就開始吧 ✨</string>
+    <string name="widget_fresh_cta">+ 今天開始</string>
+</resources>

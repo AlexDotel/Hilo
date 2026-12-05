@@ -6,6 +6,7 @@
         android:label="Hilo"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
         android:allowBackup="false"
         android:fullBackupContent="false">
         <activity
@@ -29,7 +30,7 @@
         <!-- 4x3 Standard Heatmap & Quick Check-in Widget -->
         <receiver
             android:name=".HiloWidgetProvider"
-            android:label="Hilo · Mapa de Calor (4x3)"
+            android:label="@string/widget_standard_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -42,7 +43,7 @@
         <!-- 2x2 Compact Quick Habit Widget (Streak + 7-day bar + Check-in) -->
         <receiver
             android:name=".HiloSingleHabitWidgetProvider"
-            android:label="Hilo · Hábito Rápido (2x2)"
+            android:label="@string/widget_compact_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

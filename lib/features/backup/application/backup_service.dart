@@ -200,12 +200,7 @@ final class BackupService {
 
       final rawNote = item['note'];
       final safeNote = rawNote is String && rawNote.trim().isNotEmpty
-          ? rawNote.trim().substring(
-                0,
-                rawNote.trim().length > maxNoteLength
-                    ? maxNoteLength
-                    : rawNote.trim().length,
-              )
+          ? _truncateUtf16Safely(rawNote.trim(), maxNoteLength)
           : null;
 
       final valueRaw = item['value'];
@@ -241,5 +236,18 @@ final class BackupService {
     }
 
     return Success(importedHabits);
+  }
+
+  /// Truncates [input] to at most [maxCodeUnits] UTF-16 code units without
+  /// splitting a surrogate pair (e.g. emojis).
+  static String _truncateUtf16Safely(String input, int maxCodeUnits) {
+    if (input.length <= maxCodeUnits) return input;
+    var end = maxCodeUnits;
+    final lastUnit = input.codeUnitAt(end - 1);
+    // High surrogate range: 0xD800..0xDBFF
+    if (lastUnit >= 0xD800 && lastUnit <= 0xDBFF) {
+      end -= 1;
+    }
+    return input.substring(0, end);
   }
 }

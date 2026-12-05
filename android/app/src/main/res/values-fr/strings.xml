@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_standard_label">Hilo · Carte de chaleur (4×3)</string>
+    <string name="widget_compact_label">Hilo · Habitude rapide (2×2)</string>
+    <string name="widget_heatmap_cd">Carte de chaleur des habitudes</string>
+    <string name="widget_streak_bg_cd">Arrière-plan de la série</string>
+    <string name="widget_week_bar_cd">Progression de la semaine</string>
+    <string name="widget_habit_fallback">Habitude</string>
+    <string name="widget_days_compact">%1$dj</string>
+    <string name="widget_weekly_default">0/7 cette semaine</string>
+    <string name="widget_celebrate_msg">Fil intact ! 🎉</string>
+    <string name="widget_celebrate_cta">✓ Fait !</string>
+    <string name="widget_urgent_msg">⏳ %1$dh restantes ! Sauvez votre fil</string>
+    <string name="widget_urgent_cta">⚡ Valider !</string>
+    <string name="widget_active_cta">+ Valider</string>
+    <string name="widget_fresh_msg">Commencez votre fil ✨</string>
+    <string name="widget_fresh_cta">+ Commencer</string>
+</resources>

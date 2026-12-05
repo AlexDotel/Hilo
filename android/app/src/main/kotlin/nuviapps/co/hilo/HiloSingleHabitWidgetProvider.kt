@@ -45,6 +45,17 @@ class HiloSingleHabitWidgetProvider : HomeWidgetProvider() {
         val currentHour = now.get(Calendar.HOUR_OF_DAY)
         val hoursLeftToday = (24 - currentHour).coerceIn(1, 24)
 
+        val weekLevels = parseLevels(firstHabit?.optJSONArray("miniGrid"), 7)
+        val weekBarBitmap = HeatmapBitmapRenderer.render(
+            context = context,
+            levels = weekLevels,
+            columns = 7,
+            rows = 1,
+            cellSizeDp = 16f,
+            gapDp = 4f,
+            isDark = true,
+        )
+
         for (widgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.hilo_widget_compact)
 
@@ -55,7 +66,10 @@ class HiloSingleHabitWidgetProvider : HomeWidgetProvider() {
             views.setOnClickPendingIntent(R.id.compact_header, launchIntent)
 
             val title = firstHabit?.optString("title", "Hilo") ?: "Hilo"
-            val weekly = firstHabit?.optString("weekly", "0/7 esta semana") ?: "0/7 esta semana"
+            val weekly = firstHabit?.optString(
+                "weekly",
+                context.getString(R.string.widget_weekly_default),
+            ) ?: context.getString(R.string.widget_weekly_default)
             val streak = firstHabit?.optInt("streak", 0) ?: 0
             val done = firstHabit?.optBoolean("done", false) ?: false
             val habitId = firstHabit?.optString("id", "") ?: ""
@@ -68,14 +82,23 @@ class HiloSingleHabitWidgetProvider : HomeWidgetProvider() {
             }
 
             views.setTextViewText(R.id.compact_title, title)
-            views.setTextViewText(R.id.compact_streak_big, "${streak}d")
+            views.setTextViewText(
+                R.id.compact_streak_big,
+                context.getString(R.string.widget_days_compact, streak),
+            )
 
             when (mood) {
                 WidgetMood.CELEBRATE -> {
                     views.setImageViewResource(R.id.compact_bg_image, R.drawable.widget_bg_celebrate)
                     views.setTextColor(R.id.compact_streak_big, Color.parseColor("#48E29A"))
-                    views.setTextViewText(R.id.compact_status_msg, "¡Hilo intacto! 🎉")
-                    views.setTextViewText(R.id.compact_action_btn, "✓ ¡Hecho hoy!")
+                    views.setTextViewText(
+                        R.id.compact_status_msg,
+                        context.getString(R.string.widget_celebrate_msg),
+                    )
+                    views.setTextViewText(
+                        R.id.compact_action_btn,
+                        context.getString(R.string.widget_celebrate_cta),
+                    )
                     views.setInt(
                         R.id.compact_action_btn,
                         "setBackgroundResource",
@@ -88,9 +111,12 @@ class HiloSingleHabitWidgetProvider : HomeWidgetProvider() {
                     views.setTextColor(R.id.compact_streak_big, Color.parseColor("#FBBF24"))
                     views.setTextViewText(
                         R.id.compact_status_msg,
-                        "⏳ ¡Quedan ${hoursLeftToday}h! Salva tu hilo",
+                        context.getString(R.string.widget_urgent_msg, hoursLeftToday),
                     )
-                    views.setTextViewText(R.id.compact_action_btn, "⚡ ¡Completar ya!")
+                    views.setTextViewText(
+                        R.id.compact_action_btn,
+                        context.getString(R.string.widget_urgent_cta),
+                    )
                     views.setInt(
                         R.id.compact_action_btn,
                         "setBackgroundResource",
@@ -102,7 +128,10 @@ class HiloSingleHabitWidgetProvider : HomeWidgetProvider() {
                     views.setImageViewResource(R.id.compact_bg_image, R.drawable.widget_bg_active)
                     views.setTextColor(R.id.compact_streak_big, Color.parseColor("#3CD08B"))
                     views.setTextViewText(R.id.compact_status_msg, weekly)
-                    views.setTextViewText(R.id.compact_action_btn, "+ Registrar")
+                    views.setTextViewText(
+                        R.id.compact_action_btn,
+                        context.getString(R.string.widget_active_cta),
+                    )
                     views.setInt(
                         R.id.compact_action_btn,
                         "setBackgroundResource",
@@ -113,8 +142,14 @@ class HiloSingleHabitWidgetProvider : HomeWidgetProvider() {
                 WidgetMood.FRESH_START -> {
                     views.setImageViewResource(R.id.compact_bg_image, R.drawable.widget_bg_fresh)
                     views.setTextColor(R.id.compact_streak_big, Color.parseColor("#5EEAD4"))
-                    views.setTextViewText(R.id.compact_status_msg, "Empieza hoy tu hilo ✨")
-                    views.setTextViewText(R.id.compact_action_btn, "+ Empezar hoy")
+                    views.setTextViewText(
+                        R.id.compact_status_msg,
+                        context.getString(R.string.widget_fresh_msg),
+                    )
+                    views.setTextViewText(
+                        R.id.compact_action_btn,
+                        context.getString(R.string.widget_fresh_cta),
+                    )
                     views.setInt(
                         R.id.compact_action_btn,
                         "setBackgroundResource",
@@ -124,17 +159,7 @@ class HiloSingleHabitWidgetProvider : HomeWidgetProvider() {
             }
 
             // Crisp single-row 7-day (Mon..Sun) emerald bar spanning 100% width
-            val weekLevels = parseLevels(firstHabit?.optJSONArray("miniGrid"), 7)
-            val bitmap = HeatmapBitmapRenderer.render(
-                context = context,
-                levels = weekLevels,
-                columns = 7,
-                rows = 1,
-                cellSizeDp = 16f,
-                gapDp = 4f,
-                isDark = true,
-            )
-            views.setImageViewBitmap(R.id.compact_week_bar, bitmap)
+            views.setImageViewBitmap(R.id.compact_week_bar, weekBarBitmap)
 
             if (habitId.isNotEmpty()) {
                 val uri = Uri.Builder()

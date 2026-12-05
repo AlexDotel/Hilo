@@ -1,11 +1,13 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:hilo/core/error/result.dart';
 
 /// Encrypts and decrypts `.hilo` backup payloads using AES-256-GCM
-/// with keys derived via PBKDF2-HMAC-SHA256.
+/// with keys derived via PBKDF2-HMAC-SHA256 in a background isolate
+/// to prevent blocking the UI thread (ANR prevention).
 final class BackupCryptoService {
   BackupCryptoService({
     this.pbkdf2Iterations = 100000,
@@ -16,7 +18,6 @@ final class BackupCryptoService {
   static const int minPassphraseLength = 8;
 
   final int pbkdf2Iterations;
-  final AesGcm _cipher = AesGcm.with256bits();
 
   Future<Result<String, AppFailure>> encryptJson({
     required Map<String, dynamic> payload,
@@ -31,30 +32,16 @@ final class BackupCryptoService {
     }
 
     try {
-      final salt = _randomBytes(16);
-      final nonce = _randomBytes(12);
-      final secretKey = await _deriveKey(passphrase, salt);
-
-      final plaintext = utf8.encode(jsonEncode(payload));
-      final secretBox = await _cipher.encrypt(
-        plaintext,
-        secretKey: secretKey,
-        nonce: nonce,
+      final plaintextJson = jsonEncode(payload);
+      final iterations = pbkdf2Iterations;
+      final envelopeJson = await Isolate.run(
+        () => _encryptInBackground(
+          plaintextJson: plaintextJson,
+          passphrase: passphrase,
+          iterations: iterations,
+        ),
       );
-
-      final envelope = <String, dynamic>{
-        'app': 'nuviapps.co.hilo',
-        'version': formatVersion,
-        'kdf': 'PBKDF2-HMAC-SHA256',
-        'iterations': pbkdf2Iterations,
-        'cipher': 'AES-256-GCM',
-        'salt': base64Encode(salt),
-        'nonce': base64Encode(secretBox.nonce),
-        'mac': base64Encode(secretBox.mac.bytes),
-        'ciphertext': base64Encode(secretBox.cipherText),
-      };
-
-      return Success(jsonEncode(envelope));
+      return Success(envelopeJson);
     } catch (e) {
       return Failure(SecurityFailure('Error al cifrar el respaldo.', e));
     }
@@ -117,28 +104,18 @@ final class BackupCryptoService {
         );
       }
 
-      final pbkdf2 = Pbkdf2(
-        macAlgorithm: Hmac.sha256(),
-        iterations: iterations,
-        bits: 256,
-      );
-      final secretKey = await pbkdf2.deriveKeyFromPassword(
-        password: passphrase,
-        nonce: salt,
-      );
-
-      final secretBox = SecretBox(
-        cipherText,
-        nonce: nonce,
-        mac: Mac(macBytes),
+      final clearTextJson = await Isolate.run(
+        () => _decryptInBackground(
+          salt: salt,
+          nonce: nonce,
+          macBytes: macBytes,
+          cipherText: cipherText,
+          iterations: iterations,
+          passphrase: passphrase,
+        ),
       );
 
-      final clearBytes = await _cipher.decrypt(
-        secretBox,
-        secretKey: secretKey,
-      );
-
-      final jsonPayload = jsonDecode(utf8.decode(clearBytes));
+      final jsonPayload = jsonDecode(clearTextJson);
       if (jsonPayload is! Map<String, dynamic>) {
         return const Failure(
           ValidationFailure('Contenido del respaldo corrupto.'),
@@ -158,13 +135,71 @@ final class BackupCryptoService {
     }
   }
 
-  Future<SecretKey> _deriveKey(String passphrase, List<int> salt) {
+  static Future<String> _encryptInBackground({
+    required String plaintextJson,
+    required String passphrase,
+    required int iterations,
+  }) async {
+    final cipher = AesGcm.with256bits();
+    final salt = _randomBytes(16);
+    final nonce = _randomBytes(12);
     final pbkdf2 = Pbkdf2(
       macAlgorithm: Hmac.sha256(),
-      iterations: pbkdf2Iterations,
+      iterations: iterations,
       bits: 256,
     );
-    return pbkdf2.deriveKeyFromPassword(password: passphrase, nonce: salt);
+    final secretKey = await pbkdf2.deriveKeyFromPassword(
+      password: passphrase,
+      nonce: salt,
+    );
+    final secretBox = await cipher.encrypt(
+      utf8.encode(plaintextJson),
+      secretKey: secretKey,
+      nonce: nonce,
+    );
+
+    final envelope = <String, dynamic>{
+      'app': 'nuviapps.co.hilo',
+      'version': formatVersion,
+      'kdf': 'PBKDF2-HMAC-SHA256',
+      'iterations': iterations,
+      'cipher': 'AES-256-GCM',
+      'salt': base64Encode(salt),
+      'nonce': base64Encode(secretBox.nonce),
+      'mac': base64Encode(secretBox.mac.bytes),
+      'ciphertext': base64Encode(secretBox.cipherText),
+    };
+    return jsonEncode(envelope);
+  }
+
+  static Future<String> _decryptInBackground({
+    required List<int> salt,
+    required List<int> nonce,
+    required List<int> macBytes,
+    required List<int> cipherText,
+    required int iterations,
+    required String passphrase,
+  }) async {
+    final cipher = AesGcm.with256bits();
+    final pbkdf2 = Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: iterations,
+      bits: 256,
+    );
+    final secretKey = await pbkdf2.deriveKeyFromPassword(
+      password: passphrase,
+      nonce: salt,
+    );
+    final secretBox = SecretBox(
+      cipherText,
+      nonce: nonce,
+      mac: Mac(macBytes),
+    );
+    final clearBytes = await cipher.decrypt(
+      secretBox,
+      secretKey: secretKey,
+    );
+    return utf8.decode(clearBytes);
   }
 
   static List<int> _randomBytes(int length) {

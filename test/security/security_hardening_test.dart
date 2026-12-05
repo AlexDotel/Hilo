@@ -63,6 +63,12 @@ final class _PrivacyKeyStore implements SecureKeyStorePort {
   @override
   Future<void> setWidgetPrivacyModeEnabled(bool enabled) async =>
       widgetPrivacy = enabled;
+
+  @override
+  Future<String?> getPreferredLocaleTag() async => null;
+
+  @override
+  Future<void> setPreferredLocaleTag(String? tag) async {}
 }
 
 void main() {

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_standard_label">Hilo · ヒートマップ (4×3)</string>
+    <string name="widget_compact_label">Hilo · クイック習慣 (2×2)</string>
+    <string name="widget_heatmap_cd">習慣のヒートマップ</string>
+    <string name="widget_streak_bg_cd">ストリーク状態の背景</string>
+    <string name="widget_week_bar_cd">今週の進捗</string>
+    <string name="widget_habit_fallback">習慣</string>
+    <string name="widget_days_compact">%1$d日</string>
+    <string name="widget_weekly_default">今週 0/7</string>
+    <string name="widget_celebrate_msg">今日も達成！ 🎉</string>
+    <string name="widget_celebrate_cta">✓ 完了！</string>
+    <string name="widget_urgent_msg">⏳ あと%1$d時間！記録を守ろう</string>
+    <string name="widget_urgent_cta">⚡ 今すぐ達成！</string>
+    <string name="widget_active_cta">+ 記録する</string>
+    <string name="widget_fresh_msg">今日から始めよう ✨</string>
+    <string name="widget_fresh_cta">+ 今日始める</string>
+</resources>

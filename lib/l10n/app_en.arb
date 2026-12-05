@@ -1,0 +1,413 @@
+{
+  "@@locale": "en",
+  "appTitle": "Hilo",
+  "@appTitle": {
+    "description": "Application brand name"
+  },
+  "navToday": "Today",
+  "@navToday": {
+    "description": "Bottom navigation label for Today tab"
+  },
+  "navHeatmap": "Heatmap",
+  "@navHeatmap": {
+    "description": "Bottom navigation label for Heatmap tab"
+  },
+  "navHabits": "Habits",
+  "@navHabits": {
+    "description": "Bottom navigation label for Habits tab"
+  },
+  "newHabitTooltip": "New habit",
+  "@newHabitTooltip": {
+    "description": "Tooltip for floating action button to create a new habit"
+  },
+  "lockedTitle": "Hilo is locked",
+  "@lockedTitle": {
+    "description": "Title shown on the biometric lock screen"
+  },
+  "unlockButton": "Unlock",
+  "@unlockButton": {
+    "description": "Button to trigger biometric unlock"
+  },
+  "biometricReason": "Unlock Hilo to access your habits",
+  "@biometricReason": {
+    "description": "System prompt reason for biometric authentication"
+  },
+  "biometricUnavailableError": "Biometric authentication is unavailable or was revoked on this device.",
+  "@biometricUnavailableError": {
+    "description": "Message shown when biometric auth cannot be completed due to revoked/unavailable hardware"
+  },
+  "todayHeader": "Today · {date}",
+  "@todayHeader": {
+    "description": "AppBar title on Today screen with formatted date",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLabel": "Today",
+  "@todayLabel": {
+    "description": "Label inside daily progress ring when not yet complete"
+  },
+  "completeLabel": "Complete!",
+  "@completeLabel": {
+    "description": "Label inside daily progress ring when all habits are done"
+  },
+  "todayHabitsSection": "YOUR HABITS TODAY",
+  "@todayHabitsSection": {
+    "description": "Section header above today's habits list"
+  },
+  "errorLoadingHabits": "Error loading habits: {error}",
+  "@errorLoadingHabits": {
+    "description": "Error message when loading habits fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "streakDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@streakDays": {
+    "description": "Global streak count in days",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shieldsCount": "{count, plural, =1{1 shield} other{{count} shields}}",
+  "@shieldsCount": {
+    "description": "Available grace shields count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subtractOneTooltip": "Subtract 1",
+  "@subtractOneTooltip": {
+    "description": "Tooltip for decrementing quantitative habit"
+  },
+  "addOneTooltip": "Add 1",
+  "@addOneTooltip": {
+    "description": "Tooltip for incrementing quantitative habit"
+  },
+  "dayOptionsTooltip": "Day options",
+  "@dayOptionsTooltip": {
+    "description": "Tooltip for quick day options menu"
+  },
+  "restDaySubtitle": "Rest day · Streak protected",
+  "@restDaySubtitle": {
+    "description": "Habit subtitle when marked as a rest day"
+  },
+  "freeDaySubtitle": "Free day · Optional today",
+  "@freeDaySubtitle": {
+    "description": "Habit subtitle when not scheduled today"
+  },
+  "streakShort": "Streak {count}d",
+  "@streakShort": {
+    "description": "Short streak indicator on habit card",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "weeklyProgress": "{completed}/{target} this week",
+  "@weeklyProgress": {
+    "description": "Weekly quota progress for times-per-week habits",
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "removeRestDay": "Remove rest day",
+  "@removeRestDay": {
+    "description": "Action to unmark rest day"
+  },
+  "markAsRestDay": "Mark as rest day",
+  "@markAsRestDay": {
+    "description": "Action to mark today as a rest day"
+  },
+  "restDayDescription": "Freezes your streak today without hurting your consistency.",
+  "@restDayDescription": {
+    "description": "Explanation of rest day feature"
+  },
+  "privateNoteLabel": "Private daily note (encrypted on your device)",
+  "@privateNoteLabel": {
+    "description": "Label for private note text field"
+  },
+  "privateNoteHint": "e.g. Light workout after work...",
+  "@privateNoteHint": {
+    "description": "Hint for private note text field"
+  },
+  "saveNote": "Save note",
+  "@saveNote": {
+    "description": "Button to save daily note"
+  },
+  "emptyTodayTitle": "Start your first thread",
+  "@emptyTodayTitle": {
+    "description": "Empty state headline on Today screen"
+  },
+  "emptyTodayBody": "Create a daily or flexible weekly habit. Every completed day lights up your heatmap.",
+  "@emptyTodayBody": {
+    "description": "Empty state description on Today screen"
+  },
+  "createFirstHabit": "Create my first habit",
+  "@createFirstHabit": {
+    "description": "CTA button in empty state"
+  },
+  "heatmapTitle": "Heatmap",
+  "@heatmapTitle": {
+    "description": "AppBar title on Heatmap screen"
+  },
+  "range16Weeks": "16w",
+  "@range16Weeks": {
+    "description": "Short label for 16-week heatmap range"
+  },
+  "range1Year": "1 yr",
+  "@range1Year": {
+    "description": "Short label for 1-year heatmap range"
+  },
+  "filterGlobal": "Global",
+  "@filterGlobal": {
+    "description": "Filter chip for all habits combined"
+  },
+  "globalHeatmapTitle": "Your Global Thread",
+  "@globalHeatmapTitle": {
+    "description": "Card title for global heatmap"
+  },
+  "tapDayToEdit": "Tap a day to edit",
+  "@tapDayToEdit": {
+    "description": "Hint above heatmap grid"
+  },
+  "metricConsistency": "Consistency",
+  "@metricConsistency": {
+    "description": "Metric card title for 30-day consistency"
+  },
+  "metricLast30Days": "Last 30 days",
+  "@metricLast30Days": {
+    "description": "Metric card caption for 30-day consistency"
+  },
+  "metricCurrentStreak": "Current streak",
+  "@metricCurrentStreak": {
+    "description": "Metric card title for current streak"
+  },
+  "metricBestStreak": "Best streak",
+  "@metricBestStreak": {
+    "description": "Metric card title for best streak"
+  },
+  "metricAllTime": "All time",
+  "@metricAllTime": {
+    "description": "Metric card caption for best streak"
+  },
+  "daysCompact": "{count}d",
+  "@daysCompact": {
+    "description": "Compact day count like 12d",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "retroactiveEditHint": "Retroactive edit · Tap to check or uncheck",
+  "@retroactiveEditHint": {
+    "description": "Subtitle in day inspector bottom sheet"
+  },
+  "noActiveHabits": "No active habits.",
+  "@noActiveHabits": {
+    "description": "Shown in day inspector when there are no active habits"
+  },
+  "removePause": "Resume",
+  "@removePause": {
+    "description": "Button to remove rest day in day inspector"
+  },
+  "restAction": "Rest",
+  "@restAction": {
+    "description": "Button to mark rest day in day inspector"
+  },
+  "legendLess": "Less",
+  "@legendLess": {
+    "description": "Heatmap intensity legend low end"
+  },
+  "legendMore": "More",
+  "@legendMore": {
+    "description": "Heatmap intensity legend high end"
+  },
+  "legendShield": "Shield",
+  "@legendShield": {
+    "description": "Heatmap legend label for shield indicator"
+  },
+  "weekdayMon": "M",
+  "@weekdayMon": { "description": "Single-letter Monday" },
+  "weekdayTue": "T",
+  "@weekdayTue": { "description": "Single-letter Tuesday" },
+  "weekdayWed": "W",
+  "@weekdayWed": { "description": "Single-letter Wednesday" },
+  "weekdayThu": "T",
+  "@weekdayThu": { "description": "Single-letter Thursday" },
+  "weekdayFri": "F",
+  "@weekdayFri": { "description": "Single-letter Friday" },
+  "weekdaySat": "S",
+  "@weekdaySat": { "description": "Single-letter Saturday" },
+  "weekdaySun": "S",
+  "@weekdaySun": { "description": "Single-letter Sunday" },
+  "habitsTitle": "Habits",
+  "@habitsTitle": { "description": "AppBar title on Habits screen" },
+  "securitySettingsTooltip": "Security & Settings",
+  "@securitySettingsTooltip": { "description": "Tooltip for settings icon button" },
+  "errorGeneric": "Error: {error}",
+  "@errorGeneric": {
+    "description": "Generic error message",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "noHabitsYet": "You haven't created any habits yet.",
+  "@noHabitsYet": { "description": "Empty state on Habits screen" },
+  "activeSection": "ACTIVE ({count})",
+  "@activeSection": {
+    "description": "Active habits section title",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "archivedSection": "ARCHIVED ({count})",
+  "@archivedSection": {
+    "description": "Archived habits section title",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "actionEdit": "Edit",
+  "@actionEdit": { "description": "Popup menu edit action" },
+  "actionRestore": "Restore",
+  "@actionRestore": { "description": "Popup menu restore archived habit action" },
+  "actionArchive": "Archive",
+  "@actionArchive": { "description": "Popup menu archive habit action" },
+  "actionDelete": "Delete",
+  "@actionDelete": { "description": "Popup menu delete habit action" },
+  "scheduleEveryDay": "Every day",
+  "@scheduleEveryDay": { "description": "Summary for daily schedule" },
+  "scheduleDaysPerWeek": "{count, plural, =1{1 day per week} other{{count} days per week}}",
+  "@scheduleDaysPerWeek": {
+    "description": "Summary for specific days schedule",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "scheduleTimesPerWeek": "{count, plural, =1{1 time per week} other{{count} times per week}}",
+  "@scheduleTimesPerWeek": {
+    "description": "Summary for times per week schedule",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "shieldsActiveSuffix": " · Shields on",
+  "@shieldsActiveSuffix": { "description": "Suffix when grace shields are enabled" },
+  "appearanceAndSecurity": "Appearance & Security",
+  "@appearanceAndSecurity": { "description": "Settings bottom sheet title" },
+  "themeSystem": "System",
+  "@themeSystem": { "description": "System theme option" },
+  "themeLight": "Light",
+  "@themeLight": { "description": "Light theme option" },
+  "themeDark": "Dark",
+  "@themeDark": { "description": "Dark theme option" },
+  "languageSection": "Language",
+  "@languageSection": { "description": "Language selector label in settings" },
+  "languageSystem": "System default",
+  "@languageSystem": { "description": "Follow device language option" },
+  "biometricLockTitle": "Biometric lock",
+  "@biometricLockTitle": { "description": "Biometric lock setting title" },
+  "biometricLockSubtitle": "Require fingerprint or face to open Hilo.",
+  "@biometricLockSubtitle": { "description": "Biometric lock setting description" },
+  "screenPrivacyTitle": "Screen privacy (FLAG_SECURE)",
+  "@screenPrivacyTitle": { "description": "Screen privacy setting title" },
+  "screenPrivacySubtitle": "Hides content in recent apps and blocks screenshots.",
+  "@screenPrivacySubtitle": { "description": "Screen privacy setting description" },
+  "widgetPrivacyTitle": "Private mode on Android widget",
+  "@widgetPrivacyTitle": { "description": "Widget privacy setting title" },
+  "widgetPrivacySubtitle": "Hides habit names on your home screen.",
+  "@widgetPrivacySubtitle": { "description": "Widget privacy setting description" },
+  "exportBackupTitle": "Export encrypted backup (.hilo)",
+  "@exportBackupTitle": { "description": "Export backup menu item title" },
+  "exportBackupSubtitle": "Local AES-256-GCM encryption with your passphrase.",
+  "@exportBackupSubtitle": { "description": "Export backup menu item subtitle" },
+  "importBackupTitle": "Import encrypted backup",
+  "@importBackupTitle": { "description": "Import backup menu item title" },
+  "importBackupSubtitle": "Restore habits and history from .hilo text.",
+  "@importBackupSubtitle": { "description": "Import backup menu item subtitle" },
+  "backupPasswordTitle": "Backup passphrase",
+  "@backupPasswordTitle": { "description": "Export backup dialog title" },
+  "backupPasswordHint": "At least 8 characters",
+  "@backupPasswordHint": { "description": "Export backup passphrase hint" },
+  "actionCancel": "Cancel",
+  "@actionCancel": { "description": "Cancel button" },
+  "actionEncrypt": "Encrypt",
+  "@actionEncrypt": { "description": "Encrypt button in export dialog" },
+  "backupCopiedSnack": "AES-256 encrypted backup copied to clipboard.",
+  "@backupCopiedSnack": { "description": "Snackbar after exporting backup" },
+  "importBackupDialogTitle": "Import .hilo backup",
+  "@importBackupDialogTitle": { "description": "Import backup dialog title" },
+  "encryptedContentLabel": "Encrypted content (.hilo)",
+  "@encryptedContentLabel": { "description": "TextField label for encrypted backup content" },
+  "passwordLabel": "Passphrase",
+  "@passwordLabel": { "description": "TextField label for backup passphrase" },
+  "actionImport": "Import",
+  "@actionImport": { "description": "Import button in import dialog" },
+  "importedHabitsSnack": "{count, plural, =1{Imported 1 habit successfully.} other{Imported {count} habits successfully.}}",
+  "@importedHabitsSnack": {
+    "description": "Snackbar after importing habits",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "newHabitTitle": "New habit",
+  "@newHabitTitle": { "description": "Habit editor sheet title when creating" },
+  "editHabitTitle": "Edit habit",
+  "@editHabitTitle": { "description": "Habit editor sheet title when editing" },
+  "habitNameLabel": "Habit name",
+  "@habitNameLabel": { "description": "TextField label for habit name" },
+  "habitNameHint": "e.g. Read 20 minutes, Workout, Meditate",
+  "@habitNameHint": { "description": "TextField hint for habit name" },
+  "habitTypeBinary": "Yes / No",
+  "@habitTypeBinary": { "description": "Binary habit type option" },
+  "habitTypeQuantitative": "Quantity",
+  "@habitTypeQuantitative": { "description": "Quantitative habit type option" },
+  "dailyTargetLabel": "Daily target",
+  "@dailyTargetLabel": { "description": "TextField label for quantitative target" },
+  "unitLabel": "Unit",
+  "@unitLabel": { "description": "TextField label for quantitative unit" },
+  "unitHint": "min, cups, km",
+  "@unitHint": { "description": "TextField hint for quantitative unit" },
+  "defaultUnitValue": "cups",
+  "@defaultUnitValue": { "description": "Default unit for new quantitative habit" },
+  "flexibleFrequencyLabel": "Flexible frequency",
+  "@flexibleFrequencyLabel": { "description": "Frequency section label" },
+  "freqDaily": "Daily",
+  "@freqDaily": { "description": "Daily frequency segment" },
+  "freqSpecificDays": "Days",
+  "@freqSpecificDays": { "description": "Specific days frequency segment" },
+  "freqWeekly": "Weekly",
+  "@freqWeekly": { "description": "Times per week frequency segment" },
+  "colorAndIconLabel": "Color & icon",
+  "@colorAndIconLabel": { "description": "Color and icon section label" },
+  "autoShieldsTitle": "Automatic grace shields",
+  "@autoShieldsTitle": { "description": "Grace shields toggle title" },
+  "autoShieldsSubtitle": "Earn 1 shield every 7 completed days to protect your streak.",
+  "@autoShieldsSubtitle": { "description": "Grace shields toggle description" },
+  "createHabitButton": "Create habit",
+  "@createHabitButton": { "description": "Submit button when creating habit" },
+  "saveChangesButton": "Save changes",
+  "@saveChangesButton": { "description": "Submit button when editing habit" },
+  "invalidTargetError": "Enter a valid number greater than 0.",
+  "@invalidTargetError": { "description": "Validation error for invalid numeric target" },
+  "emptyHabitNameError": "Habit name cannot be empty.",
+  "@emptyHabitNameError": { "description": "Validation error for empty habit name" },
+  "habitNameTooLongError": "Habit name must be 60 characters or fewer.",
+  "@habitNameTooLongError": { "description": "Validation error for habit name > 60 chars" }
+}

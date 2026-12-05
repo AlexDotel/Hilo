@@ -39,6 +39,7 @@ final class _InMemoryKeyStore implements SecureKeyStorePort {
   bool biometric = false;
   bool screenPrivacy = false;
   bool widgetPrivacy = false;
+  String? localeTag;
 
   @override
   Future<String> getOrCreateDatabaseKey() async =>
@@ -64,6 +65,12 @@ final class _InMemoryKeyStore implements SecureKeyStorePort {
   @override
   Future<void> setWidgetPrivacyModeEnabled(bool enabled) async =>
       widgetPrivacy = enabled;
+
+  @override
+  Future<String?> getPreferredLocaleTag() async => localeTag;
+
+  @override
+  Future<void> setPreferredLocaleTag(String? tag) async => localeTag = tag;
 }
 
 final class _InMemoryHabitRepository implements HabitRepository {
@@ -198,6 +205,7 @@ void main() {
             widgetBridgeProvider.overrideWithValue(bridge),
             secureKeyStoreProvider.overrideWithValue(keyStore),
             clockProvider.overrideWithValue(clock),
+            initialLocaleTagProvider.overrideWithValue('es'),
           ],
           child: const HiloApp(),
         ),
